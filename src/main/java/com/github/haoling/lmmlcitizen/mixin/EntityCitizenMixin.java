@@ -183,7 +183,7 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
         List<ConfigHolder> candidates =
                 manager.getAllConfig().stream()
                         .filter(c -> c != LMConfigManager.EMPTY_CONFIG)
-                        .filter(c -> !c.getName().equalsIgnoreCase("DefaultGhast"))
+                        .filter(c -> !c.getPackName().equalsIgnoreCase("DefaultGhast"))
                         .toList();
         if (!candidates.isEmpty()) {
             lmml$sound.setConfigHolder(
