@@ -112,7 +112,7 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
 
     @Override
     public TextureColors getColorMM() {
-        return TextureColors.getColor((byte) entityData.get(LMML_COLOR));
+        return TextureColors.getColor((byte) (int) entityData.get(LMML_COLOR));
     }
 
     @Override
