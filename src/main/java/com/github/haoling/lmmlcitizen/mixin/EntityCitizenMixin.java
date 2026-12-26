@@ -46,23 +46,6 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
         super(type, level);
     }
 
-    /**
-     * サーバー側で、初めて選んだテクスチャと色を同期データに書き込んで固定する（セーブされる）。
-     * 後からテクスチャパックを足しても、既存の住民の見た目は変わらない。
-     * サーバーに LMML のテクスチャが無い（候補が空の）ときは、固定せずクライアント側の選択に任せる。
-     */
-    @Inject(method = "aiStep()V", at = @At("HEAD"))
-    private void lmml$fixTexture(CallbackInfo ci) {
-        if (this.level().isClientSide() || !entityData.get(LMML_TEXTURE).isEmpty()) {
-            return;
-        }
-        lmml$pick();
-        if (!lmml$pickedTexture.isEmpty()) {
-            entityData.set(LMML_TEXTURE, lmml$pickedTexture);
-            entityData.set(LMML_COLOR, lmml$pickedColor.getIndex());
-        }
-    }
-
     @Inject(method = "addAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V", at = @At("TAIL"))
     private void lmml$save(CompoundTag tag, CallbackInfo ci) {
         tag.putString(TAG_TEXTURE, entityData.get(LMML_TEXTURE));
@@ -95,11 +78,6 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
             wanted = lmml$pickTexture();
             if (lmml$compound.getColorMM() != lmml$pickedColor) {
                 lmml$compound.setColorMM(lmml$pickedColor);
-            }
-        } else {
-            TextureColors saved = TextureColors.getColor((byte) (int) entityData.get(LMML_COLOR));
-            if (lmml$compound.getColorMM() != saved) {
-                lmml$compound.setColorMM(saved);
             }
         }
         if (!wanted.isEmpty()
