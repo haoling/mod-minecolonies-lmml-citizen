@@ -107,7 +107,14 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
             return;
         }
         List<Object[]> pairs = new java.util.ArrayList<>();
+        // 住民の当たり判定と合うように、既定のテクスチャと同じモデルのものだけから選ぶ（大きさの違うモデルを避ける）。
+        String baseModel =
+                LMTextureManager.INSTANCE
+                        .getTexture("default")
+                        .map(TextureHolder::getModelName)
+                        .orElse("");
         LMTextureManager.INSTANCE.getAllTextures().stream()
+                .filter(h -> baseModel.isEmpty() || baseModel.equalsIgnoreCase(h.getModelName()))
                 .sorted(Comparator.comparing(TextureHolder::getTextureName))
                 .forEach(
                         h -> {
