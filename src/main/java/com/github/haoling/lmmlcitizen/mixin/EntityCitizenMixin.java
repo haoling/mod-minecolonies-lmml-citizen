@@ -40,6 +40,8 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
     /** サーバーで決まっていないときに、クライアントが UUID から決めたテクスチャ名。 */
     @Unique private String lmml$pickedTexture;
 
+    @Unique private TextureColors lmml$pickedColor = TextureColors.BROWN;
+
     protected EntityCitizenMixin(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
     }
@@ -80,8 +82,10 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
             lmml$compound = new MultiModelCompound((net.minecraft.world.entity.LivingEntity) (Object) this, fallback, fallback);
         }
         String wanted = entityData.get(LMML_TEXTURE);
-        if (wanted.isEmpty()) {
+        boolean picked = wanted.isEmpty();
+        if (picked) {
             wanted = lmml$pickTexture();
+            lmml$compound.setColorMM(lmml$pickedColor);
         }
         if (!wanted.isEmpty()
                 && !wanted.equalsIgnoreCase(
@@ -94,23 +98,39 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
     }
 
     /**
-     * 読み込み済みのメイドテクスチャから、住民の UUID で1つ選ぶ。同じ UUID なら、同じテクスチャパックを入れた
-     * クライアントどうしで同じ結果になる（名前順に並べてから選ぶ）。
+     * 読み込み済みの（テクスチャ名, 色）の組から、住民の UUID で1つ選ぶ。標準テクスチャは名前が1つで色違いだけなので、
+     * 名前だけでなく色も選ぶ。名前順、色順に並べてから選ぶので、同じパックなら同じ結果になる。
      */
     @Unique
-    private String lmml$pickTexture() {
-        if (lmml$pickedTexture == null) {
-            List<TextureHolder> candidates =
-                    LMTextureManager.INSTANCE.getAllTextures().stream()
-                            .filter(h -> h.hasSkinTexture(false))
-                            .sorted(Comparator.comparing(TextureHolder::getTextureName))
-                            .toList();
-            if (candidates.isEmpty()) {
-                return "";
-            }
-            int index = Math.floorMod(this.getUUID().hashCode(), candidates.size());
-            lmml$pickedTexture = candidates.get(index).getTextureName();
+    private void lmml$pick() {
+        if (lmml$pickedTexture != null) {
+            return;
         }
+        List<Object[]> pairs = new java.util.ArrayList<>();
+        LMTextureManager.INSTANCE.getAllTextures().stream()
+                .sorted(Comparator.comparing(TextureHolder::getTextureName))
+                .forEach(
+                        h -> {
+                            for (TextureColors c : TextureColors.values()) {
+                                if (h.getTexture(c, false, false).isPresent()
+                                        || h.getTexture(c, false, true).isPresent()) {
+                                    pairs.add(new Object[] {h.getTextureName(), c});
+                                }
+                            }
+                        });
+        if (pairs.isEmpty()) {
+            lmml$pickedTexture = "";
+            lmml$pickedColor = TextureColors.BROWN;
+            return;
+        }
+        Object[] pair = pairs.get(Math.floorMod(this.getUUID().hashCode(), pairs.size()));
+        lmml$pickedTexture = (String) pair[0];
+        lmml$pickedColor = (TextureColors) pair[1];
+    }
+
+    @Unique
+    private String lmml$pickTexture() {
+        lmml$pick();
         return lmml$pickedTexture;
     }
 
@@ -141,6 +161,10 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
 
     @Override
     public TextureColors getColorMM() {
+        if (entityData.get(LMML_TEXTURE).isEmpty()) {
+            lmml$pick();
+            return lmml$pickedColor;
+        }
         return TextureColors.getColor((byte) (int) entityData.get(LMML_COLOR));
     }
 
