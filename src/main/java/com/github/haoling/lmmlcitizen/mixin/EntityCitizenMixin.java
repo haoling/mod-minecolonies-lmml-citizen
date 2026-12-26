@@ -19,6 +19,7 @@ import net.sistr.littlemaidmodelloader.entity.compound.SoundPlayable;
 import net.sistr.littlemaidmodelloader.entity.compound.SoundPlayableCompound;
 import net.sistr.littlemaidmodelloader.network.LMSoundPacket;
 import net.sistr.littlemaidmodelloader.resource.holder.ConfigHolder;
+import net.sistr.littlemaidmodelloader.resource.manager.LMConfigManager;
 import net.sistr.littlemaidmodelloader.resource.util.LMSounds;
 import net.minecraft.world.damagesource.DamageSource;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -162,8 +163,32 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
                                     lmml$compound()
                                             .getTextureHolder(Layer.SKIN, Part.HEAD)
                                             .getTextureName());
+            lmml$chooseVoice();
         }
         return lmml$sound;
+    }
+
+    /**
+     * テクスチャに合う声のデータが無いとき、LMML は、ランダムに1つ選ぶ（標準の「ガスト声」が当たることがある）。
+     * 代わりに、住民の UUID から、ガスト声以外の声のデータを決めて固定する。無ければ LMML の既定のまま。
+     */
+    @Unique
+    private void lmml$chooseVoice() {
+        String texture =
+                lmml$compound().getTextureHolder(Layer.SKIN, Part.HEAD).getTextureName();
+        LMConfigManager manager = LMConfigManager.INSTANCE;
+        if (manager.getTextureSoundConfig(texture).isPresent()) {
+            return;
+        }
+        List<ConfigHolder> candidates =
+                manager.getAllConfig().stream()
+                        .filter(c -> c != LMConfigManager.EMPTY_CONFIG)
+                        .filter(c -> !c.getName().equalsIgnoreCase("DefaultGhast"))
+                        .toList();
+        if (!candidates.isEmpty()) {
+            lmml$sound.setConfigHolder(
+                    candidates.get(Math.floorMod(this.getUUID().hashCode(), candidates.size())));
+        }
     }
 
     @Override
