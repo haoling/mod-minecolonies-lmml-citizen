@@ -15,3 +15,7 @@ MineColonies の住民の見た目を、LittleMaid ModelLoader（LMML）のメ�
 ## 未決事項
 - ライセンス（LMML は非営利のみ。Colonies Maid Citizen のコードを流用する場合は LGPL-2.1 に従う）
 - LMML のソースは Yarn 名、MineColonies は Mojang 名。Architectury Loom + Yarn で依存を再マッピングする想定（未検証）
+
+## ライセンス
+
+この mod のコードは MIT ライセンスです（LICENSE を参照）。ただし、実行時に必要な MineColonies（GPLv3）、LittleMaidModelLoader（非営利のみ）、Mekanism などの mod には、それぞれのライセンスが別にあります。
