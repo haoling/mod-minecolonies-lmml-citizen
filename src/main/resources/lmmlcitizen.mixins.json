@@ -6,7 +6,9 @@
   "mixins": [
     "AbstractEntityCitizenMixin",
     "EntityCitizenMixin",
-    "SoundUtilsMixin"
+    "SoundUtilsMixin",
+    "ToggleAbleAccessor",
+    "CitizenSleepHandlerMixin"
   ],
   "client": [
     "RenderBipedCitizenMixin"
