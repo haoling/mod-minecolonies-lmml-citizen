@@ -85,7 +85,9 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
         boolean picked = wanted.isEmpty();
         if (picked) {
             wanted = lmml$pickTexture();
-            lmml$compound.setColorMM(lmml$pickedColor);
+            if (lmml$compound.getColorMM() != lmml$pickedColor) {
+                lmml$compound.setColorMM(lmml$pickedColor);
+            }
         }
         if (!wanted.isEmpty()
                 && !wanted.equalsIgnoreCase(
@@ -133,6 +135,14 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
         Object[] pair = pairs.get(Math.floorMod(this.getUUID().hashCode(), pairs.size()));
         lmml$pickedTexture = (String) pair[0];
         lmml$pickedColor = (TextureColors) pair[1];
+        org.apache.logging.log4j.LogManager.getLogger("lmmlcitizen")
+                .info(
+                        "住民 {} のテクスチャ: {} / {} （候補 {} 通り、基準モデル {}）",
+                        this.getUUID(),
+                        lmml$pickedTexture,
+                        lmml$pickedColor,
+                        pairs.size(),
+                        baseModel);
     }
 
     @Unique
