@@ -26,12 +26,19 @@ repositories {
     // 依存 mod の jar は libs/ に置く（LMML、MineColonies、Structurize、BlockUI、Domum Ornamentum）。
     // 配布元の Maven がこの環境から使えないため、jar を直接参照する。
     flatDir { dirs 'libs' }
+    mavenCentral()
 }
 
 dependencies {
     // libs/ 内の jar をコンパイル時に参照し、開発環境の実行時にも読み込む（runtimeOnly）。
     compileOnly fileTree(dir: 'libs', include: ['*.jar'])
     runtimeOnly fileTree(dir: 'libs', include: ['*.jar'])
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
+}
+
+test {
+    useJUnitPlatform()
 }
 
 processResources {

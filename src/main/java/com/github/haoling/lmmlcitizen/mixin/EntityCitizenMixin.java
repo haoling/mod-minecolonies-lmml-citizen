@@ -50,6 +50,7 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
 
     /** サーバーで決まっていないときに、クライアントが UUID から決めたテクスチャ名。 */
     @Unique private String lmml$pickedTexture;
+    @Unique private boolean lmml$pickedWithIds;
 
     @Unique private TextureColors lmml$pickedColor = TextureColors.BROWN;
 
@@ -109,9 +110,11 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
      */
     @Unique
     private void lmml$pick() {
-        if (lmml$pickedTexture != null) {
+        // 番号がまだ同期されていないうちに UUID で選んだ場合は、番号が届いたら、選び直す。
+        if (lmml$pickedTexture != null && (lmml$pickedWithIds || !lmml$hasIds())) {
             return;
         }
+        lmml$pickedWithIds = lmml$hasIds();
         List<Object[]> pairs = new java.util.ArrayList<>();
         // 住民の当たり判定と合うように、既定のテクスチャと同じモデルのものだけから選ぶ（大きさの違うモデルを避ける）。
         String baseModel =
@@ -136,7 +139,9 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
             lmml$pickedColor = TextureColors.BROWN;
             return;
         }
-        Object[] pair = pairs.get(Math.floorMod(this.getUUID().hashCode(), pairs.size()));
+        Object[] pair =
+                com.github.haoling.lmmlcitizen.HrwPicker.pick(
+                        "texture", lmml$residentId(), pairs, p -> p[0] + "|" + p[1]);
         lmml$pickedTexture = (String) pair[0];
         lmml$pickedColor = (TextureColors) pair[1];
         org.apache.logging.log4j.LogManager.getLogger("lmmlcitizen")
@@ -147,6 +152,26 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
                         lmml$pickedColor,
                         pairs.size(),
                         baseModel);
+    }
+
+    /**
+     * 住民の変わらない ID。コロニーの番号と住民の番号（同期データ）の組を使い、まだ同期されていなければ
+     * エンティティの UUID にする（住民が作り直されても、前者なら変わらない）。
+     */
+    @Unique
+    private boolean lmml$hasIds() {
+        return entityData.get(AbstractEntityCitizen.DATA_COLONY_ID) != 0
+                && entityData.get(AbstractEntityCitizen.DATA_CITIZEN_ID) != 0;
+    }
+
+    @Unique
+    private String lmml$residentId() {
+        if (lmml$hasIds()) {
+            return entityData.get(AbstractEntityCitizen.DATA_COLONY_ID)
+                    + ":"
+                    + entityData.get(AbstractEntityCitizen.DATA_CITIZEN_ID);
+        }
+        return this.getUUID().toString();
     }
 
     @Unique
@@ -191,7 +216,11 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
                         .toList();
         if (!candidates.isEmpty()) {
             ConfigHolder chosen =
-                    candidates.get(Math.floorMod(this.getUUID().hashCode(), candidates.size()));
+                    com.github.haoling.lmmlcitizen.HrwPicker.pick(
+                            "voice",
+                            lmml$residentId(),
+                            candidates,
+                            c -> c.getPackName() + "|" + c.getName());
             lmml$sound.setConfigHolder(chosen);
             org.apache.logging.log4j.LogManager.getLogger("lmmlcitizen")
                     .info(
