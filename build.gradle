@@ -29,9 +29,9 @@ repositories {
 }
 
 dependencies {
-    // libs/ 内の jar をコンパイル時に参照し、開発環境の実行時にも読み込む。
+    // libs/ 内の jar をコンパイル時に参照し、開発環境の実行時にも読み込む（runtimeOnly）。
     compileOnly fileTree(dir: 'libs', include: ['*.jar'])
-    localRuntime fileTree(dir: 'libs', include: ['*.jar'])
+    runtimeOnly fileTree(dir: 'libs', include: ['*.jar'])
 }
 
 processResources {
@@ -39,3 +39,5 @@ processResources {
     inputs.properties props
     filesMatching('META-INF/neoforge.mods.toml') { expand props }
 }
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
