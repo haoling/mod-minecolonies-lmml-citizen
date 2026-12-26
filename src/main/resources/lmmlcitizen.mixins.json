@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.github.haoling.lmmlcitizen.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "EntityCitizenMixin"
+  ],
+  "client": [
+    "RenderBipedCitizenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
