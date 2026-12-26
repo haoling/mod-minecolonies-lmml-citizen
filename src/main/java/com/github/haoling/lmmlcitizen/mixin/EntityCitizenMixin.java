@@ -178,6 +178,8 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
                 lmml$compound().getTextureHolder(Layer.SKIN, Part.HEAD).getTextureName();
         LMConfigManager manager = LMConfigManager.INSTANCE;
         if (manager.getTextureSoundConfig(texture).isPresent()) {
+            org.apache.logging.log4j.LogManager.getLogger("lmmlcitizen")
+                    .info("voice: texture-config uuid={} texture={}", this.getUUID(), texture);
             return;
         }
         List<ConfigHolder> candidates =
@@ -186,8 +188,15 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
                         .filter(c -> !c.getPackName().equalsIgnoreCase("DefaultGhast"))
                         .toList();
         if (!candidates.isEmpty()) {
-            lmml$sound.setConfigHolder(
-                    candidates.get(Math.floorMod(this.getUUID().hashCode(), candidates.size())));
+            ConfigHolder chosen =
+                    candidates.get(Math.floorMod(this.getUUID().hashCode(), candidates.size()));
+            lmml$sound.setConfigHolder(chosen);
+            org.apache.logging.log4j.LogManager.getLogger("lmmlcitizen")
+                    .info(
+                            "voice: chosen uuid={} texture={} config={}",
+                            this.getUUID(),
+                            texture,
+                            chosen.getName());
         }
     }
 
