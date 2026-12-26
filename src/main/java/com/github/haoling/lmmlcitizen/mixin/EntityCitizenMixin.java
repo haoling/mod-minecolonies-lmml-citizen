@@ -46,15 +46,6 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
         super(type, level);
     }
 
-    @Inject(
-            method =
-                    "defineSynchedData(Lnet/minecraft/network/syncher/SynchedEntityData$Builder;)V",
-            at = @At("TAIL"))
-    private void lmml$defineSynchedData(SynchedEntityData.Builder builder, CallbackInfo ci) {
-        builder.define(LMML_TEXTURE, "");
-        builder.define(LMML_COLOR, TextureColors.BROWN.getIndex());
-    }
-
     @Inject(method = "addAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V", at = @At("TAIL"))
     private void lmml$save(CompoundTag tag, CallbackInfo ci) {
         tag.putString(TAG_TEXTURE, entityData.get(LMML_TEXTURE));
