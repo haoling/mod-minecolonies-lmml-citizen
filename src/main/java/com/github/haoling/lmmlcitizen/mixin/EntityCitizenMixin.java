@@ -15,6 +15,13 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.level.Level;
 import net.sistr.littlemaidmodelloader.entity.compound.IHasMultiModel;
 import net.sistr.littlemaidmodelloader.entity.compound.MultiModelCompound;
+import net.sistr.littlemaidmodelloader.entity.compound.SoundPlayable;
+import net.sistr.littlemaidmodelloader.entity.compound.SoundPlayableCompound;
+import net.sistr.littlemaidmodelloader.network.LMSoundPacket;
+import net.sistr.littlemaidmodelloader.resource.holder.ConfigHolder;
+import net.sistr.littlemaidmodelloader.resource.util.LMSounds;
+import net.minecraft.world.damagesource.DamageSource;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.sistr.littlemaidmodelloader.maidmodel.IModelCaps;
 import net.sistr.littlemaidmodelloader.multimodel.IMultiModel;
 import net.sistr.littlemaidmodelloader.resource.holder.TextureHolder;
@@ -33,9 +40,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(EntityCitizen.class)
 public abstract class EntityCitizenMixin extends AbstractEntityCitizen
-        implements IHasMultiModel, ICitizenLmml {
+        implements IHasMultiModel, SoundPlayable, ICitizenLmml {
 
     @Unique private MultiModelCompound lmml$compound;
+
+    /** クライアントだけで使う。サーバーは声を決めず、パケットでクライアントに鳴らさせる。 */
+    @Unique private SoundPlayableCompound lmml$sound;
 
     /** サーバーで決まっていないときに、クライアントが UUID から決めたテクスチャ名。 */
     @Unique private String lmml$pickedTexture;
@@ -140,6 +150,60 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
     private String lmml$pickTexture() {
         lmml$pick();
         return lmml$pickedTexture;
+    }
+
+    @Unique
+    private SoundPlayableCompound lmml$soundPlayer() {
+        if (lmml$sound == null) {
+            lmml$sound =
+                    new SoundPlayableCompound(
+                            (Entity) (Object) this,
+                            () ->
+                                    lmml$compound()
+                                            .getTextureHolder(Layer.SKIN, Part.HEAD)
+                                            .getTextureName());
+        }
+        return lmml$sound;
+    }
+
+    @Override
+    public void play(String soundName) {
+        if (this.level().isClientSide()) {
+            lmml$soundPlayer().play(soundName);
+        } else {
+            LMSoundPacket.sendS2CPacket((Entity) (Object) this, soundName);
+        }
+    }
+
+    @Override
+    public void setConfigHolder(ConfigHolder configHolder) {
+        if (this.level().isClientSide()) {
+            lmml$soundPlayer().setConfigHolder(configHolder);
+        }
+    }
+
+    @Override
+    public ConfigHolder getConfigHolder() {
+        return this.level().isClientSide() ? lmml$soundPlayer().getConfigHolder() : null;
+    }
+
+    /** ダメージを受けたときの声。 */
+    @Inject(
+            method = "hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z",
+            at = @At("RETURN"))
+    private void lmml$hurtVoice(
+            DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+        if (cir.getReturnValueZ() && !this.level().isClientSide()) {
+            play(LMSounds.HURT);
+        }
+    }
+
+    /** 死んだときの声。 */
+    @Inject(method = "die(Lnet/minecraft/world/damagesource/DamageSource;)V", at = @At("HEAD"))
+    private void lmml$deathVoice(DamageSource source, CallbackInfo ci) {
+        if (!this.level().isClientSide()) {
+            play(LMSounds.DEATH);
+        }
     }
 
     @Override
