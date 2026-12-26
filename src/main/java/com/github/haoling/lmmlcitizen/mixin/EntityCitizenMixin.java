@@ -82,6 +82,8 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
                             .getTexture("default")
                             .orElseThrow(() -> new IllegalStateException("LMML の default モデルが無い"));
             lmml$compound = new MultiModelCompound((net.minecraft.world.entity.LivingEntity) (Object) this, fallback, fallback);
+            // 色違いのテクスチャは「契約用」の側にある（野生用は茶色だけ）。
+            lmml$compound.setContractMM(true);
         }
         String wanted = entityData.get(LMML_TEXTURE);
         boolean picked = wanted.isEmpty();
@@ -123,8 +125,8 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
                 .forEach(
                         h -> {
                             for (TextureColors c : TextureColors.values()) {
-                                if (h.getTexture(c, false, false).isPresent()
-                                        || h.getTexture(c, false, true).isPresent()) {
+                                if (h.getTexture(c, true, false).isPresent()
+                                        || h.getTexture(c, true, true).isPresent()) {
                                     pairs.add(new Object[] {h.getTextureName(), c});
                                 }
                             }
