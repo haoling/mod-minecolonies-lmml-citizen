@@ -3,6 +3,8 @@ package com.github.haoling.lmmlcitizen.mixin;
 import com.github.haoling.lmmlcitizen.ICitizenLmml;
 import com.minecolonies.api.entity.citizen.AbstractEntityCitizen;
 import com.minecolonies.core.entity.citizen.EntityCitizen;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -34,6 +36,9 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
         implements IHasMultiModel, ICitizenLmml {
 
     @Unique private MultiModelCompound lmml$compound;
+
+    /** サーバーで決まっていないときに、クライアントが UUID から決めたテクスチャ名。 */
+    @Unique private String lmml$pickedTexture;
 
     protected EntityCitizenMixin(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -75,6 +80,9 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
             lmml$compound = new MultiModelCompound((net.minecraft.world.entity.LivingEntity) (Object) this, fallback, fallback);
         }
         String wanted = entityData.get(LMML_TEXTURE);
+        if (wanted.isEmpty()) {
+            wanted = lmml$pickTexture();
+        }
         if (!wanted.isEmpty()
                 && !wanted.equalsIgnoreCase(
                         lmml$compound.getTextureHolder(Layer.SKIN, Part.HEAD).getTextureName())) {
@@ -83,6 +91,27 @@ public abstract class EntityCitizenMixin extends AbstractEntityCitizen
                     .ifPresent(h -> lmml$compound.setTextureHolder(h, Layer.SKIN, Part.HEAD));
         }
         return lmml$compound;
+    }
+
+    /**
+     * 読み込み済みのメイドテクスチャから、住民の UUID で1つ選ぶ。同じ UUID なら、同じテクスチャパックを入れた
+     * クライアントどうしで同じ結果になる（名前順に並べてから選ぶ）。
+     */
+    @Unique
+    private String lmml$pickTexture() {
+        if (lmml$pickedTexture == null) {
+            List<TextureHolder> candidates =
+                    LMTextureManager.INSTANCE.getAllTextures().stream()
+                            .filter(h -> h.hasSkinTexture(false))
+                            .sorted(Comparator.comparing(TextureHolder::getTextureName))
+                            .toList();
+            if (candidates.isEmpty()) {
+                return "";
+            }
+            int index = Math.floorMod(this.getUUID().hashCode(), candidates.size());
+            lmml$pickedTexture = candidates.get(index).getTextureName();
+        }
+        return lmml$pickedTexture;
     }
 
     @Override
